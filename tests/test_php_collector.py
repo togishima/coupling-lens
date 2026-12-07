@@ -41,6 +41,18 @@ class PhpCollectorTest(unittest.TestCase):
         self.assertIn('php:src/Bins.php:App\\Bins::make::closure@5#2', ids)
         analyze(evidence)  # the core rejects duplicate unit IDs
 
+    def test_exclude_skips_directories_by_name(self):
+        files = {
+            'src/Service.php': 'namespace App;\nclass Service { public function run() { return trim("a"); } }\n',
+            'database/seeders/DemoSeeder.php': 'namespace Database\\Seeders;\nclass DemoSeeder { public function run() { return trim("a"); } }\n',
+        }
+        self.assertEqual(
+            {u['file'] for u in self.collect(files)['units']},
+            {'src/Service.php', 'database/seeders/DemoSeeder.php'})
+        self.assertEqual(
+            {u['file'] for u in self.collect(files, '--exclude', 'seeders')['units']},
+            {'src/Service.php'})
+
 
 if __name__ == '__main__':
     unittest.main()

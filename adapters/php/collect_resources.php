@@ -54,7 +54,13 @@
  *
  * Usage:
  *   php collect_resources.php <root> --snapshot <label> \
- *       --output evidence.json [--report report.json]
+ *       --output evidence.json [--report report.json] \
+ *       [--exclude <dir name>]...
+ *
+ * Files under a directory named vendor, tests, node_modules or .git are
+ * always skipped. --exclude adds a directory name to that list (exact,
+ * case-sensitive match on one path segment) and can be repeated, e.g.
+ * `--exclude seeders --exclude factories`.
  *
  * The optional report JSON carries the model->table mapping table (with
  * the mapping source per model), every db:* extraction with its call
@@ -1050,6 +1056,7 @@ function main(array $argv): int
     $snapshot = 'php-snapshot';
     $output = null;
     $reportPath = null;
+    $exclude = [];
     $args = array_slice($argv, 1);
     for ($i = 0; $i < count($args); $i++) {
         $a = $args[$i];
@@ -1059,12 +1066,14 @@ function main(array $argv): int
             $output = $args[++$i];
         } elseif ($a === '--report') {
             $reportPath = $args[++$i];
+        } elseif ($a === '--exclude') {
+            $exclude[] = $args[++$i];
         } elseif (!str_starts_with($a, '--')) {
             $root = $a;
         }
     }
     if ($root === null || $output === null) {
-        fwrite(STDERR, "usage: collect_resources.php <root> --snapshot <label> --output <file> [--report <file>]\n");
+        fwrite(STDERR, "usage: collect_resources.php <root> --snapshot <label> --output <file> [--report <file>] [--exclude <dir name>]...\n");
         return 2;
     }
     $rootReal = realpath($root);
@@ -1073,7 +1082,7 @@ function main(array $argv): int
         return 2;
     }
 
-    $skipDirs = ['vendor', 'tests', 'node_modules', '.git'];
+    $skipDirs = array_merge(['vendor', 'tests', 'node_modules', '.git'], $exclude);
     $files = [];
     $it = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($rootReal, FilesystemIterator::SKIP_DOTS)
