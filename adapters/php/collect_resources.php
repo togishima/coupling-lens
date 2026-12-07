@@ -46,6 +46,7 @@
  *   method   php:<path>:<FQCN>::<method>
  *   function php:<path>:<fq function name>
  *   closure  php:<path>:<enclosing symbol>::closure@<line>
+ *            (a second closure starting on the same line gets `#2`, a third `#3`)
  *   anon-class method
  *            php:<path>:<enclosing symbol>::anon@<class line>::<method>
  *   file scope
@@ -495,6 +496,9 @@ final class Collector
         }
     }
 
+    /** @var array<string, int> closures seen per file and `<enclosing>::closure@<line>` */
+    private array $closureIds = [];
+
     private function newFrame(string $symbol, string $idSymbol, int $line): array
     {
         return [
@@ -772,6 +776,12 @@ final class Collector
             $frame = $this->newFrame($fq, $fq, $line);
         } else { // closure
             $symbol = $enclosing['symbol'] . '::closure@' . $line;
+            // Several closures can start on one line; the first keeps the
+            // plain ID, later ones get #2, #3, ... in source order.
+            $seen = $this->closureIds[$this->file . ':' . $symbol] = ($this->closureIds[$this->file . ':' . $symbol] ?? 0) + 1;
+            if ($seen > 1) {
+                $symbol .= '#' . $seen;
+            }
             $frame = $this->newFrame($symbol, $symbol, $line);
             $frame['thisType'] = $enclosing['thisType'];
             $frame['classFqcn'] = $enclosing['classFqcn'];
