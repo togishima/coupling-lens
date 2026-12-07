@@ -62,7 +62,20 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/tools/vendor/autoload.php';
+// `composer install` in this directory puts the autoloader in ./vendor;
+// ./tools/vendor is the layout used by the evaluation runs.
+$autoload = null;
+foreach ([__DIR__ . '/vendor/autoload.php', __DIR__ . '/tools/vendor/autoload.php'] as $candidate) {
+    if (is_file($candidate)) {
+        $autoload = $candidate;
+        break;
+    }
+}
+if ($autoload === null) {
+    fwrite(STDERR, "nikic/php-parser not found: run `composer install` in " . __DIR__ . "\n");
+    exit(2);
+}
+require $autoload;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
