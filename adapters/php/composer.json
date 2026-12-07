@@ -1,0 +1,12 @@
+{
+    "name": "coupling-lens/php-adapter-tools",
+    "description": "Toolchain for the coupling-lens PHP adapter: PHPStan + ineersa/call-graph for the call graph, nikic/php-parser for resource collection.",
+    "require": {
+        "php": "^8.2",
+        "nikic/php-parser": "^5.0"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.0",
+        "ineersa/call-graph": "^0.1"
+    }
+}

@@ -1,0 +1,1 @@
+{"autoload":{"classmap":["app/","stubs/"]},"description":"Hand-written Laravel-style fixture for coupling-lens P1b call-graph verification. No framework dependency.","name":"fixture/app"}

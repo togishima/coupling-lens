@@ -4,7 +4,7 @@
 
 複雑な関数を短くしても、設計上の意思決定が分散していれば将来の仕様変更の負担は下がらない。coupling-lens は既存ツールが収集した事実（呼び出し関係、リソースアクセス、操作列、変更結合、複雑度）を統合し、人間が読むべきコードを絞り込む。設計の正解を自動決定するものではない。
 
-設計の詳細は [DESIGN.md](DESIGN.md)、TypeScript コードベースでの評価結果は [EVALUATION.md](EVALUATION.md) を参照。
+設計の詳細は [DESIGN.md](DESIGN.md)、TypeScript コードベースでの評価結果は [EVALUATION.md](EVALUATION.md)、PHP/Laravel コードベースでの評価結果は [EVALUATION-P1B.md](EVALUATION-P1B.md) を参照。
 
 ## 特徴
 
@@ -21,8 +21,10 @@ coupling_lens.py          検出コア（正規化済み evidence の読み込�
 fixtures/                 再現用 fixture（実在コードベースからの抽出を匿名化したもの）
 tests/                    コアのユニットテスト
 adapters/typescript/      TypeScript 証拠コレクタ（ts-morph）
+adapters/php/             PHP 証拠コレクタ（PHPStan + ineersa/call-graph のインポーター、nikic/php-parser 製リソース収集、統合スクリプト、検証用 fixture）
 DESIGN.md                 設計文書
 EVALUATION.md             P1a 評価サマリー（匿名化済み）
+EVALUATION-P1B.md         P1b 評価サマリー（公開 Laravel アプリでの計測）
 ```
 
 ## 使い方（コア）
