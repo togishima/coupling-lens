@@ -1,0 +1,1 @@
+{"dependencies":{"ts-morph":"^28.0.0"},"name":"coupling-lens-typescript-adapter","private":true,"scripts":{"collect":"node adapter.mjs"},"type":"module","version":"0.0.0"}

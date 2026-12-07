@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "snapshot": "example-snapshot-1",
+  "units": [
+    {
+      "id": "REST endpoint",
+      "file": "src/handlers/rest.ts",
+      "line": 84,
+      "resources": [
+        "rpc:get_candidates",
+        "rpc:get_last_generated_at",
+        "rpc:get_recent_events",
+        "rpc:get_user_queue",
+        "rpc:get_plan_limits"
+      ],
+      "operations": [
+        "rpc:get_plan_limits",
+        "rpc:get_last_generated_at",
+        "checkEligibility",
+        "fetchCandidates",
+        "rpc:get_candidates",
+        "candidateFetchLimit",
+        "rpc:get_recent_events",
+        "claimGeneration",
+        "storeResults",
+        "rpc:get_user_queue"
+      ],
+      "sequence_kind": "static-lexical"
+    },
+    {
+      "id": "MCP endpoint",
+      "file": "src/handlers/mcp.ts",
+      "line": 346,
+      "resources": [
+        "rpc:get_candidates",
+        "rpc:get_last_generated_at",
+        "rpc:get_recent_events",
+        "rpc:get_user_queue",
+        "rpc:get_plan_limits"
+      ],
+      "operations": [
+        "rpc:get_plan_limits",
+        "rpc:get_last_generated_at",
+        "checkEligibility",
+        "fetchCandidates",
+        "rpc:get_candidates",
+        "candidateFetchLimit",
+        "rpc:get_recent_events",
+        "claimGeneration",
+        "storeResults",
+        "rpc:get_user_queue"
+      ],
+      "sequence_kind": "static-lexical"
+    },
+    {
+      "id": "Web endpoint",
+      "file": "src/handlers/web.ts",
+      "line": 112,
+      "resources": [
+        "rpc:get_candidates",
+        "rpc:get_plan_limits",
+        "table:events",
+        "table:queue",
+        "table:configs"
+      ],
+      "operations": [
+        "rpc:get_plan_limits",
+        "table:configs",
+        "checkEligibility",
+        "fetchCandidates",
+        "rpc:get_candidates",
+        "candidateFetchLimit",
+        "table:events",
+        "claimGeneration",
+        "selectCandidates",
+        "narrowCandidates",
+        "releaseClaim",
+        "table:queue",
+        "releaseClaim",
+        "table:queue",
+        "releaseClaim"
+      ],
+      "sequence_kind": "static-lexical"
+    }
+  ]
+}
