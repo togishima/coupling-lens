@@ -46,6 +46,7 @@
  *   method   php:<path>:<FQCN>::<method>
  *   function php:<path>:<fq function name>
  *   closure  php:<path>:<enclosing symbol>::closure@<line>
+ *            (a second closure starting on the same line gets `#2`, a third `#3`)
  *   anon-class method
  *            php:<path>:<enclosing symbol>::anon@<class line>::<method>
  *   file scope
@@ -53,7 +54,13 @@
  *
  * Usage:
  *   php collect_resources.php <root> --snapshot <label> \
- *       --output evidence.json [--report report.json]
+ *       --output evidence.json [--report report.json] \
+ *       [--exclude <dir name>]...
+ *
+ * Files under a directory named vendor, tests, node_modules or .git are
+ * always skipped. --exclude adds a directory name to that list (exact,
+ * case-sensitive match on one path segment) and can be repeated, e.g.
+ * `--exclude seeders --exclude factories`.
  *
  * The optional report JSON carries the model->table mapping table (with
  * the mapping source per model), every db:* extraction with its call
@@ -62,7 +69,20 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/tools/vendor/autoload.php';
+// `composer install` in this directory puts the autoloader in ./vendor;
+// ./tools/vendor is the layout used by the evaluation runs.
+$autoload = null;
+foreach ([__DIR__ . '/vendor/autoload.php', __DIR__ . '/tools/vendor/autoload.php'] as $candidate) {
+    if (is_file($candidate)) {
+        $autoload = $candidate;
+        break;
+    }
+}
+if ($autoload === null) {
+    fwrite(STDERR, "nikic/php-parser not found: run `composer install` in " . __DIR__ . "\n");
+    exit(2);
+}
+require $autoload;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -482,6 +502,9 @@ final class Collector
         }
     }
 
+    /** @var array<string, int> closures seen per file and `<enclosing>::closure@<line>` */
+    private array $closureIds = [];
+
     private function newFrame(string $symbol, string $idSymbol, int $line): array
     {
         return [
@@ -759,6 +782,12 @@ final class Collector
             $frame = $this->newFrame($fq, $fq, $line);
         } else { // closure
             $symbol = $enclosing['symbol'] . '::closure@' . $line;
+            // Several closures can start on one line; the first keeps the
+            // plain ID, later ones get #2, #3, ... in source order.
+            $seen = $this->closureIds[$this->file . ':' . $symbol] = ($this->closureIds[$this->file . ':' . $symbol] ?? 0) + 1;
+            if ($seen > 1) {
+                $symbol .= '#' . $seen;
+            }
             $frame = $this->newFrame($symbol, $symbol, $line);
             $frame['thisType'] = $enclosing['thisType'];
             $frame['classFqcn'] = $enclosing['classFqcn'];
@@ -1027,6 +1056,7 @@ function main(array $argv): int
     $snapshot = 'php-snapshot';
     $output = null;
     $reportPath = null;
+    $exclude = [];
     $args = array_slice($argv, 1);
     for ($i = 0; $i < count($args); $i++) {
         $a = $args[$i];
@@ -1036,12 +1066,14 @@ function main(array $argv): int
             $output = $args[++$i];
         } elseif ($a === '--report') {
             $reportPath = $args[++$i];
+        } elseif ($a === '--exclude') {
+            $exclude[] = $args[++$i];
         } elseif (!str_starts_with($a, '--')) {
             $root = $a;
         }
     }
     if ($root === null || $output === null) {
-        fwrite(STDERR, "usage: collect_resources.php <root> --snapshot <label> --output <file> [--report <file>]\n");
+        fwrite(STDERR, "usage: collect_resources.php <root> --snapshot <label> --output <file> [--report <file>] [--exclude <dir name>]...\n");
         return 2;
     }
     $rootReal = realpath($root);
@@ -1050,7 +1082,7 @@ function main(array $argv): int
         return 2;
     }
 
-    $skipDirs = ['vendor', 'tests', 'node_modules', '.git'];
+    $skipDirs = array_merge(['vendor', 'tests', 'node_modules', '.git'], $exclude);
     $files = [];
     $it = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($rootReal, FilesystemIterator::SKIP_DOTS)

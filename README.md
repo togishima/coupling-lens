@@ -56,11 +56,31 @@ npm install
 node adapter.mjs /path/to/target-project   # evidence.json / evidence-extended.json を生成
 ```
 
+## PHP アダプター
+
+`adapters/php/collect_resources.php` は nikic/php-parser で Laravel 系コードベースの callable（メソッド・関数・クロージャ）を走査し、コアが読める evidence JSON を生成するコレクタ。構文だけを見るので、対象アプリの `composer install` は要らない。
+
+- Eloquent モデル・`DB` ファサード・生 SQL からテーブルを、`Cache`・`Http`・`Storage` ファサードからキャッシュキーと外部ホストをリソースとして抽出
+- `vendor`・`tests`・`node_modules`・`.git` は常に除外。シーダーなど候補から外したいディレクトリは `--exclude <ディレクトリ名>` で足す（繰り返し指定可）
+- PHPStan + ineersa/call-graph の呼び出しグラフを使う場合は `import_callgraph.py` と `merge_evidence.py` で統合する（形式は [adapters/php/CALLGRAPH-FORMAT.md](adapters/php/CALLGRAPH-FORMAT.md)）
+
+PHP 8.2+ と Composer が必要。
+
+```sh
+cd adapters/php
+composer install --no-dev
+php collect_resources.php /path/to/target-project --snapshot <label> --output evidence.json \
+    [--report report.json] [--exclude seeders]
+cd ../..
+python coupling_lens.py adapters/php/evidence.json --output report.json --markdown report.md \
+    --df-cap-frac 0.1 --df-cap-min 50 --gate-extract --demote-local
+```
+
 ## ステータス
 
 - P0（正規化入力・候補ランキング・fixture テスト）: 実装済み
 - P1a（TypeScript コレクタ＋実在コードベースでの全数評価）: 評価完了。Precision@20 は改善ラウンドで 0.45 → 0.60、P1b へ進行可と判定（詳細は EVALUATION.md）
-- P1b（PHP アダプター）: 未着手
+- P1b（PHP アダプター）: 実装済み。公開 Laravel アプリでの計測結果は EVALUATION-P1B.md（Go/No-go の判定は記載していない）
 
 ## ライセンス
 
