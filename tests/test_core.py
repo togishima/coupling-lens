@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from coupling_lens import analyze, lcs
+from coupling_lens import analyze, lcs, markdown
 
 
 def unit(name, operations=None, resources=None, kind='static-lexical'):
@@ -55,3 +55,32 @@ class CoreTest(unittest.TestCase):
         self.assertIsNone(lcs(['a']*501,['a']))
     def test_disjoint_units(self):
         self.assertEqual(run(unit('a',['a']),unit('b',['b']))['candidate_pairs_considered'],0)
+
+    def test_oversized_key_does_not_hide_pair_with_eligible_keys(self):
+        data = {
+            'schema_version': 1,
+            'snapshot': 'bucket-cap-regression',
+            'units': [
+                unit('a', ['call:a', 'call:b', 'call:c']),
+                unit('b', ['call:a', 'call:b', 'call:c']),
+                unit('c', ['call:a']),
+            ],
+        }
+        capped = analyze(data, {'max_bucket': 2})
+        uncapped = analyze(data)
+
+        # A and B meet in two eligible buckets but must be scored only once.
+        self.assertEqual(capped['candidate_pairs_considered'], 1)
+        self.assertEqual(uncapped['candidate_pairs_considered'], 3)
+        self.assertEqual(len(capped['candidates']), 1)
+        self.assertEqual(capped['candidates'], uncapped['candidates'])
+        candidate = capped['candidates'][0]
+        self.assertEqual((candidate['a']['id'], candidate['b']['id']), ('a', 'b'))
+        self.assertEqual(candidate['pattern'], 'similar-operation-sequence')
+        self.assertEqual(candidate['score'], 1.0)
+        self.assertEqual(capped['pair_generation_skipped_bucket_count'], 1)
+        self.assertEqual(
+            capped['pair_generation_skipped_buckets'],
+            [{'field': 'operations', 'token': 'call:a', 'units': 3}],
+        )
+        self.assertIn('skipped buckets: 1', markdown(capped))
