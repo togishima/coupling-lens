@@ -77,8 +77,8 @@ def analyze(data, options=None):
             changes[key] = both/(ca+cb-both)
     # Scalable pair generation: stream pairs bucket by bucket from the
     # inverted index instead of materializing the pair set. Each pair is
-    # processed exactly once, in the bucket of the smallest key it shares
-    # (representative-token rule over effective keys). Operation tokens
+    # processed exactly once, in the bucket of the smallest eligible key
+    # it shares. Operation tokens
     # dropped by the active df-cap/stoplist filter never enter the index,
     # so they generate no pairs: a pair sharing only dropped tokens cannot
     # become a candidate under the filter, and a pair sharing other keys
@@ -96,11 +96,17 @@ def analyze(data, options=None):
         eff_keys[uid] = keys
         for k in keys:
             index[k].add(uid)
+    oversized_keys = {key for key, ids in index.items() if len(ids) > max_bucket}
+    if oversized_keys:
+        # A skipped key must not own a pair that also shares an eligible key.
+        # Keep all scoring inputs unchanged; this only affects pair generation.
+        for keys in eff_keys.values():
+            keys.difference_update(oversized_keys)
     skipped_buckets = []
     candidates, skipped, pruned, pairs_considered = [], 0, 0, 0
     for key in sorted(index):
         ids = index[key]
-        if len(ids) > max_bucket:
+        if key in oversized_keys:
             skipped_buckets.append({'field': key[0], 'token': key[1], 'units': len(ids)})
             continue
         for aid, bid in itertools.combinations(sorted(ids), 2):
@@ -171,7 +177,7 @@ def analyze(data, options=None):
 
 
 def markdown(report):
-    lines = ['# Coupling Lens — P0 report', '', f"Snapshot: `{report['snapshot']}`", f"Units: {report['analyzed_units']}; pairs: {report['candidate_pairs_considered']}; skipped long sequences: {report['sequence_comparisons_skipped_length']}", '']
+    lines = ['# Coupling Lens — P0 report', '', f"Snapshot: `{report['snapshot']}`", f"Units: {report['analyzed_units']}; pairs: {report['candidate_pairs_considered']}; skipped long sequences: {report['sequence_comparisons_skipped_length']}; skipped buckets: {report['pair_generation_skipped_bucket_count']}", '']
     for i,c in enumerate(report['candidates'],1):
         lines.extend([f"## {i}. {c['pattern']} ({c['score']:.3f})", '', f"- A: `{c['a']['id']}` — `{c['a']['file']}:{c['a']['line']}`", f"- B: `{c['b']['id']}` — `{c['b']['file']}:{c['b']['line']}`", f"- Signals: `{json.dumps(c['signals'], ensure_ascii=False)}`", f"- Shared resources: `{', '.join(c['shared_resources'])}`", f"- Common operations ({c['sequence_kind']}): `{' → '.join(c['common_operations'])}`", f"- Hypothesis: {c['hypothesis']}", f"- Review: {c['review']}", ''])
     return '\n'.join(lines+['## Limitations','']+['- '+x for x in report['limitations']])+'\n'
